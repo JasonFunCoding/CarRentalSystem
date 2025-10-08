@@ -150,6 +150,37 @@ namespace CarRentalUnitTest.Services.RentalServiceTests
             _repoMock.Verify(r => r.GetByBookingNumberAsync(booking), Times.Once);
             _repoMock.Verify(r => r.UpdateAsync(It.IsAny<Rental>()), Times.Never);
         }
+        
+        [Fact]
+        public async Task RegisterReturnAsync_Should_Throw_If_Rental_Has_Already_Been_Returned()
+        {
+            // Arrange
+            var service = new RentalService(_repoMock.Object, _factory, _pricingOptions);
+
+            var booking = Guid.NewGuid().ToString();
+            var existingRental = new Rental
+            {
+                BookingNumber = booking,
+                CarCategory = CarCategory.SmallCar,
+                PickupDateTimeUtc = DateTime.UtcNow.AddDays(-1).ToUniversalTime(),
+                ReturnDateTimeUtc = DateTime.UtcNow.ToUniversalTime(),
+                PickupMeter = 1000
+            };
+
+            _repoMock.Setup(r => r.GetByBookingNumberAsync(booking))
+                     .ReturnsAsync(existingRental);
+
+            var dto = new ReturnRequestDto
+            {
+                BookingNumber = booking,
+                ReturnMeter = 900 // less than pickup -> invalid
+            };
+
+            // Act & Assert
+            await Assert.ThrowsAsync<ArgumentException>(() => service.RegisterReturnAsync(dto));
+            _repoMock.Verify(r => r.GetByBookingNumberAsync(booking), Times.Once);
+            _repoMock.Verify(r => r.UpdateAsync(It.IsAny<Rental>()), Times.Never);
+        }
 
         [Fact]
         public async Task RegisterPickupAsync_Should_Preserve_BookingNumber_Generated()
@@ -179,3 +210,4 @@ namespace CarRentalUnitTest.Services.RentalServiceTests
         }
     }
 }
+
