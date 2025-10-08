@@ -36,6 +36,8 @@ namespace CarRentalApi.Services
             var rental = await _repo.GetByBookingNumberAsync(dto.BookingNumber);
             if (rental == null)
                 throw new KeyNotFoundException("Rental with booking number not found");
+            if (rental.ReturnDateTimeUtc.HasValue)
+                throw new ArgumentException("Rental has already been returned");
 
             if (dto.ReturnMeter < rental.PickupMeter)
                 throw new ArgumentException("Return meter cannot be less than pickup meter");
